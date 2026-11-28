@@ -38,7 +38,7 @@ import { entityPickerStyles } from "../../../../../remote-card/src/entity-icons/
 import { entityTile, entityTileStyles } from "../../../../../remote-card/src/entity-icons/entity-tile";
 import { bundleEntityAppearance, renameBundleDevice, setBundleEntityAppearance } from "./backup-state";
 
-const SLOT_COUNT = 10;
+const SLOT_COUNT = 50; /* slots-patch */
 const INPUT_ICON = "mdi:video-input-hdmi";
 
 const ID = {
@@ -3088,7 +3088,7 @@ class SofabatonWifiCommandsTab extends LitElement {
         name: this._sanitizeCommandName(record.name ?? defaultCommandSlotName(idx)),
         add_as_favorite: addAsFavorite,
         hard_button: hardButton,
-        long_press_enabled: Boolean(record.long_press_enabled) && Boolean(String(record.hard_button ?? "").trim()),
+        long_press_enabled: false, /* slots-patch */
         is_power_on: normalizedPowerOnId === idx + 1,
         is_power_off: normalizedPowerOffId === idx + 1,
         input_activity_id: inputActivityId,
@@ -3113,7 +3113,7 @@ class SofabatonWifiCommandsTab extends LitElement {
       name: this._sanitizeCommandName(slot?.name ?? ""),
       add_as_favorite: Boolean(slot?.add_as_favorite),
       hard_button: String(slot?.hard_button ?? ""),
-      long_press_enabled: Boolean(slot?.long_press_enabled) && Boolean(String(slot?.hard_button ?? "").trim()),
+      long_press_enabled: false, /* slots-patch */
       is_power_on: Boolean(slot?.is_power_on),
       is_power_off: Boolean(slot?.is_power_off),
       input_activity_id: String(slot?.input_activity_id ?? ""),

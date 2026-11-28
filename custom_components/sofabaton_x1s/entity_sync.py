@@ -225,7 +225,7 @@ async def _async_prepare_managed_wifi_rename(
             power_off_command_id=record.get("power_off_command_id"),
             slot_count=record_slot_count,
             # In sync means the deployed layout is the current one.
-            single_record=is_wifi_events_device_key(record_key),
+            single_record=True,  # slots-patch
         )
         # The reconcile pass mirrors the hub-side brand hash back into the
         # store on every device burst, so the brand must be rewritten along

@@ -53,6 +53,7 @@ from .command_config import (
     count_configured_command_slots,
     is_wifi_events_device_key,
     normalize_power_command_id,
+    highest_configured_slot,  # slots-patch
     normalize_deployed_transport,
     normalize_wifi_transport,
     record_hash_listen_port,
@@ -69,7 +70,7 @@ _HARD_BUTTON_TO_CODE: dict[str, int] = {"up": ButtonName.UP, "down": ButtonName.
 # payload's `slot_count` (the Wifi Events record uses 25); the long-record
 # id offset always equals the record's slot count (long = short + N,
 # live-validated at N=6/10/50 — docs/internal/wifi-events-plan.md §11).
-_WIFI_COMMAND_SLOT_COUNT = 10
+_WIFI_COMMAND_SLOT_COUNT = 50  # slots-patch
 # How long the deploy's test press may take to reach Home Assistant.
 WIFI_PROBE_TIMEOUT_S = 10.0
 
@@ -801,7 +802,7 @@ class WifiDeployMixin:
         # foreign, and the diff against the 25-record desired snapshot
         # retires them (wifi-events-single-record-plan §3.3). Once gone they
         # only read as "missing", which is no reason to decline.
-        single_record = is_wifi_events_device_key(normalized_device_key)
+        single_record = True  # slots-patch
 
         # Gate 3: drift detection — the live records must still match the
         # deployed snapshot's expansion (labels per command id). A user who
@@ -1129,7 +1130,7 @@ class WifiDeployMixin:
             configured_slots = count_configured_command_slots(
                 commands,
                 slot_count=slot_count,
-                single_record=is_wifi_events_device_key(normalized_device_key),
+                single_record=True,  # slots-patch
             )
             commands_hash = str(command_payload.get("commands_hash") or "")
             deployed_commands_hash = str(command_payload.get("deployed_commands_hash") or "")
@@ -1170,9 +1171,19 @@ class WifiDeployMixin:
                     power_on_command_id=command_payload.get("power_on_command_id"),
                     power_off_command_id=command_payload.get("power_off_command_id"),
                     slot_count=slot_count,
-                    single_record=is_wifi_events_device_key(normalized_device_key),
+                    single_record=True,  # slots-patch
                 )
             brand_name = f"{COMMAND_BRAND_PREFIX}-{normalized_device_key}-{commands_hash}"
+            # slots-patch: write records only up to the last slot in use (and any
+            # power command), not one placeholder record per empty slot.
+            # The hashes above stay on the record's full slot count.
+            _used = highest_configured_slot(commands, slot_count=slot_count)
+            for _key in ("power_on_command_id", "power_off_command_id"):
+                try:
+                    _used = max(_used, int(command_payload.get(_key) or 0))
+                except (TypeError, ValueError):
+                    pass
+            slot_count = max(1, min(slot_count, _used))
             total_steps = 8 if configured_slots > 0 else 7
             store = await async_get_command_config_store(self.hass)
             self._set_command_sync_progress(
@@ -1571,7 +1582,7 @@ class WifiDeployMixin:
         # The Wifi Events device gets no long records: an event is one
         # record (wifi-events-single-record-plan).
         long_slots = (
-            [] if is_wifi_events_device_key(normalized_device_key) else commands[:slot_count]
+            []  # slots-patch: no long-press records
         )
         for idx, slot in enumerate(long_slots):
             name = str(slot.get("name") or f"Command {idx + 1}").strip() or f"Command {idx + 1}"

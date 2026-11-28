@@ -274,7 +274,13 @@ async def _async_get_integration_version(hass: HomeAssistant) -> str:
         return ""
 
     version = manifest.get("version")
-    return str(version) if version else ""
+    if not version:  # slots-patch
+        return ""
+    try:
+        stamp = int((Path(__file__).parent / "www" / _TOOLS_CARD_FILENAME).stat().st_mtime)
+    except OSError:
+        return str(version)
+    return f"{version}-p{stamp}"
 
 
 async def _async_build_frontend_module_specs(hass: HomeAssistant) -> list[dict[str, str]]:

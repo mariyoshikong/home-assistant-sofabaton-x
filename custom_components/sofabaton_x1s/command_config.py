@@ -25,9 +25,9 @@ _TRANSPORTS_ALIGNED_KEY = "requested_transport_aligned"
 COMMAND_HASH_VERSION = "v5"
 COMMAND_BRAND_PREFIX = "m3"
 LEGACY_COMMAND_BRAND_PREFIX = "m3tac0de"
-COMMAND_SLOT_COUNT = 10
+COMMAND_SLOT_COUNT = 50  # slots-patch
 POWER_COMMAND_MIN = 1
-POWER_COMMAND_MAX = 10
+POWER_COMMAND_MAX = 50  # slots-patch
 MAX_WIFI_DEVICES = 5
 DEFAULT_WIFI_DEVICE_KEY = "default"
 DEFAULT_WIFI_DEVICE_NAME = "Home Assistant"
@@ -275,6 +275,18 @@ def count_configured_command_slots(
         if _normalize_slot(slot, idx) != _normalize_slot(defaults[idx], idx):
             configured += 1
     return configured
+
+
+def highest_configured_slot(commands: Any, *, slot_count: int) -> int:  # slots-patch
+    """1-based number of the last slot that differs from its default (0: none)."""
+
+    normalized = normalize_commands(commands, slot_count=slot_count, single_record=True)
+    defaults = default_commands(slot_count)
+    highest = 0
+    for idx, slot in enumerate(normalized):
+        if _normalize_slot(slot, idx) != _normalize_slot(defaults[idx], idx):
+            highest = idx + 1
+    return highest
 
 
 #: Wifi-device transport values; see docs/protocol/wifi-commands.md.
@@ -558,7 +570,7 @@ def _normalize_device_payload(
     payload["commands"] = normalize_commands(
         device.get("commands"),
         slot_count=payload["slot_count"],
-        single_record=is_wifi_events_device_key(payload["device_key"]),
+        single_record=True,  # slots-patch
     )
     payload["power_on_command_id"] = normalize_power_command_id(device.get("power_on_command_id"))
     payload["power_off_command_id"] = normalize_power_command_id(device.get("power_off_command_id"))
@@ -743,7 +755,7 @@ class CommandConfigStore:
     ) -> dict[str, Any]:
         device_key = str(device.get("device_key") or DEFAULT_WIFI_DEVICE_KEY)
         slot_count = _record_slot_count(device_key, device.get("slot_count"))
-        single_record = is_wifi_events_device_key(device_key)
+        single_record = True  # slots-patch
         commands = normalize_commands(
             device.get("commands"),
             slot_count=slot_count,
@@ -1194,7 +1206,7 @@ class CommandConfigStore:
             slot_count=_record_slot_count(
                 target_device.get("device_key"), target_device.get("slot_count")
             ),
-            single_record=is_wifi_events_device_key(target_device.get("device_key")),
+            single_record=True,  # slots-patch
         )
         if 0 <= command_index < len(commands):
             return commands[command_index]
@@ -1275,7 +1287,7 @@ class CommandConfigStore:
         normalized = normalize_commands(
             commands,
             slot_count=_record_slot_count(device.get("device_key"), device.get("slot_count")),
-            single_record=is_wifi_events_device_key(device.get("device_key")),
+            single_record=True,  # slots-patch
         )
         normalized_power_on = normalize_power_command_id(power_on_command_id)
         normalized_power_off = normalize_power_command_id(power_off_command_id)

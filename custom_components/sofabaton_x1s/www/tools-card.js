@@ -21051,7 +21051,7 @@ function selectedDeviceOwnsPendingSync({
 }
 
 // custom_components/sofabaton_x1s/www/src/tabs/wifi-commands-tab.ts
-var SLOT_COUNT = 10;
+var SLOT_COUNT = 50; /* slots-patch */
 var INPUT_ICON = "mdi:video-input-hdmi";
 var ID = {
   UP: 174,
@@ -23354,7 +23354,7 @@ var _SofabatonWifiCommandsTab = class _SofabatonWifiCommandsTab extends i4 {
         name: this._sanitizeCommandName(record.name ?? defaultCommandSlotName(idx)),
         add_as_favorite: addAsFavorite,
         hard_button: hardButton,
-        long_press_enabled: Boolean(record.long_press_enabled) && Boolean(String(record.hard_button ?? "").trim()),
+        long_press_enabled: false, /* slots-patch */
         is_power_on: normalizedPowerOnId === idx + 1,
         is_power_off: normalizedPowerOffId === idx + 1,
         input_activity_id: inputActivityId,
@@ -23377,7 +23377,7 @@ var _SofabatonWifiCommandsTab = class _SofabatonWifiCommandsTab extends i4 {
       name: this._sanitizeCommandName(slot?.name ?? ""),
       add_as_favorite: Boolean(slot?.add_as_favorite),
       hard_button: String(slot?.hard_button ?? ""),
-      long_press_enabled: Boolean(slot?.long_press_enabled) && Boolean(String(slot?.hard_button ?? "").trim()),
+      long_press_enabled: false, /* slots-patch */
       is_power_on: Boolean(slot?.is_power_on),
       is_power_off: Boolean(slot?.is_power_off),
       input_activity_id: String(slot?.input_activity_id ?? ""),
